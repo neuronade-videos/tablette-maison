@@ -34,7 +34,7 @@ h2 { font-size: 1.15rem; }
 .code-show { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; background: #eef6f3; border-radius: 14px; }
 .code-show strong { font-size: 2.6rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .emoji-input { width: 3.2em; text-align: center; padding: .6em .2em; }
-select { width: 3.4em; padding: .6em .2em; }
+.color-select { width: 3.4em; padding: .6em .2em; }
 
 /* Application */
 .app { min-height: 100dvh; padding-bottom: 90px; }
@@ -106,6 +106,7 @@ button.left { text-align: left; }
 html.night { --bg: #0b0f14; --card: #131a22; --ink: #c9d1d9; --muted: #7d8794; --line: #222b36; --accent: #3f7f6d; }
 html.night body { background: var(--bg); }
 .night .event, .night .chip, .night button.secondary, .night .tabbar button.on, .night input, .night select, .night textarea { background: #1a232d; color: var(--ink); }
+.night .chip.on { background: var(--c); color: #fff; }
 .night .tabbar { background: rgba(11,15,20,.95); }
 .night .add-small, .night .code-show { background: #17302a; }
 .night .note { background: #2a2414; border-color: #4a3d1c; }
@@ -155,7 +156,7 @@ html.night body { background: var(--bg); }
 .shifts { max-width: 900px; margin: 0 auto; }
 
 /* Rappels */
-.reminders { max-width: 720px; margin: 0 auto; }
+.reminders { max-width: 720px; margin: 0 auto; padding-top: 10px; }
 .reminders-today { gap: 8px; }
 .reminders-today.compact { max-width: 1400px; margin: 18px auto 0; }
 .rem-row { display: flex; align-items: center; gap: 12px; text-align: left; background: #faf8f5; color: var(--ink); padding: 10px 12px; font-weight: 500; min-height: 52px; }

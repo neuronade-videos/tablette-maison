@@ -131,7 +131,7 @@ function MembersCard({ members, familyId, onChanged }: { members: Member[]; fami
         <div key={m.id} className="row">
           <input className="emoji-input" value={m.emoji ?? ''} maxLength={4} onChange={(e) => update(m, { emoji: e.target.value || null })} />
           <input defaultValue={m.name} onBlur={(e) => e.target.value.trim() && e.target.value !== m.name && update(m, { name: e.target.value.trim() })} />
-          <select value={m.color} onChange={(e) => update(m, { color: e.target.value })} style={{ background: m.color, color: 'white' }}>
+          <select className="color-select" value={m.color} onChange={(e) => update(m, { color: e.target.value })} style={{ background: m.color, color: 'white' }}>
             {COLORS.map((c) => <option key={c} value={c} style={{ background: c }}>■</option>)}
           </select>
           <span className="muted small">{m.role === 'parent' ? 'parent' : 'enfant'}</span>
