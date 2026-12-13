@@ -44,8 +44,17 @@ Deno.serve(async (req) => {
   if (!cron || cron !== (await secret(db, 'cron_secret'))) {
     const user = await userFromRequest(req)
     if (!user) return json({ error: 'Non connecté' }, 401)
-    const n = await sendToUsers(db, [user.id], { title: 'Tablette Maison', body: 'Les notifications marchent sur ce téléphone ✅', tag: 'test' })
-    return json({ sent: n })
+    const errors: string[] = []
+    const n = await sendToUsers(db, [user.id], { title: 'Tablette Maison', body: 'Les notifications marchent sur ce téléphone ✅', tag: 'test' }, errors)
+    return json({ sent: n, errors })
+  }
+
+  // Diagnostic (serveur seulement) : essai vers un utilisateur précis, avec le détail des erreurs
+  const body = await req.json().catch(() => ({}))
+  if (body?.test_user) {
+    const errors: string[] = []
+    const n = await sendToUsers(db, [body.test_user], { title: 'Tablette Maison', body: 'Essai de notification ✅', tag: 'test' }, errors)
+    return json({ sent: n, errors })
   }
 
   const now = Date.now()
@@ -151,7 +160,7 @@ async function runFamily(db: SupabaseClient, fid: string, now: number, today: st
   return sent
 }
 
-async function sendToUsers(db: SupabaseClient, userIds: string[], msg: Msg) {
+async function sendToUsers(db: SupabaseClient, userIds: string[], msg: Msg, errors: string[] = []) {
   if (!userIds.length) return 0
   const { data: subs } = await db.from('push_subscriptions').select('*').in('user_id', userIds)
   let n = 0
@@ -161,6 +170,9 @@ async function sendToUsers(db: SupabaseClient, userIds: string[], msg: Msg) {
       n++
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode
+      const detail = `${code ?? '?'} ${(e as { body?: string }).body ?? (e as Error).message ?? e}`
+      console.error('push refusé', s.endpoint.slice(0, 40), detail)
+      errors.push(detail)
       if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint) // téléphone désabonné
     }
   }
