@@ -10,7 +10,8 @@ export const TZ = 'Europe/Paris'
 
 export async function googleClient(db: SupabaseClient) {
   const id = await secret(db, 'google_client_id')
-  const sec = await secret(db, 'google_client_secret')
+  // Le secret est rangé dans les secrets des fonctions Supabase (jamais dans la base)
+  const sec = Deno.env.get('GOOGLE_CLIENT_SECRET') ?? (await secret(db, 'google_client_secret'))
   if (!id || !sec) throw new Error('Identifiants Google pas encore configurés')
   return { id, secret: sec }
 }
