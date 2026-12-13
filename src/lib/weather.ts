@@ -84,6 +84,5 @@ export function outfit(t: Tomorrow): string[] {
   if (t.rain >= 70) out.push('🌧️ Imperméable et bottes')
   else if (t.rain >= 40) out.push('☂️ K-way dans le sac')
   if (t.wind >= 40 && f > 0) out.push('💨 Coupe-vent')
-  if (t.max - t.morning >= 8) out.push(`🔄 Une couche à enlever l'après-midi (jusqu'à ${t.max}°)`)
   return out
 }
