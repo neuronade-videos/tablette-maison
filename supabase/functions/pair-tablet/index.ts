@@ -9,9 +9,15 @@ Deno.serve(async (req) => {
     const { code, label } = await req.json()
     if (!/^\d{6}$/.test(String(code ?? ''))) return json({ error: 'Le code doit faire 6 chiffres.' }, 400)
     const db = admin()
+    const since = new Date(Date.now() - 15 * 60000).toISOString()
+    const { count } = await db.from('pairing_failures').select('id', { count: 'exact', head: true }).gt('at', since)
+    if ((count ?? 0) >= 20) return json({ error: 'Trop d\'essais, réessaie dans 15 minutes.' }, 429)
     const { data: p } = await db.from('pairing_codes').select('*')
       .eq('code', code).is('used_at', null).gt('expires_at', new Date().toISOString()).maybeSingle()
-    if (!p || p.kind !== 'tablet') return json({ error: 'Code invalide ou expiré.' }, 400)
+    if (!p || p.kind !== 'tablet') {
+      await db.from('pairing_failures').insert({})
+      return json({ error: 'Code invalide ou expiré.' }, 400)
+    }
 
     const email = `tablette-${crypto.randomUUID()}@appareils.tablette-maison.local`
     const password = crypto.randomUUID() + crypto.randomUUID()

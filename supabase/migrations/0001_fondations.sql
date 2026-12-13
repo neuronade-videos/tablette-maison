@@ -45,6 +45,13 @@ create table public.pairing_codes (
   used_at timestamptz
 );
 
+-- Échecs de saisie de code (protection contre les essais au hasard)
+create table public.pairing_failures (
+  id bigint generated always as identity primary key,
+  user_id uuid,
+  at timestamptz not null default now()
+);
+
 -- Événements du calendrier familial
 create table public.events (
   id uuid primary key default gen_random_uuid(),
@@ -126,6 +133,7 @@ alter table public.pairing_codes enable row level security;
 alter table public.events enable row level security;
 alter table public.google_links enable row level security;
 alter table public.app_secrets enable row level security;
+alter table public.pairing_failures enable row level security;
 
 create policy "famille lisible" on public.families for select using (id = public.my_family_id());
 create policy "famille modifiable par parent" on public.families for update using (id = public.my_family_id() and public.i_am_parent());
@@ -192,8 +200,14 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare p pairing_codes;
 begin
   if auth.uid() is null then raise exception 'Non connecté'; end if;
+  if (select count(*) from pairing_failures where at > now() - interval '15 minutes') >= 20 then
+    raise exception 'Trop d''essais, réessaie dans 15 minutes';
+  end if;
   select * into p from pairing_codes where code = the_code and used_at is null and expires_at > now() for update;
-  if not found then raise exception 'Code invalide ou expiré'; end if;
+  if not found then
+    insert into pairing_failures(user_id) values (auth.uid());
+    raise exception 'Code invalide ou expiré';
+  end if;
   insert into family_access(user_id, family_id, kind, member_id, label)
   values (auth.uid(), p.family_id, p.kind, p.member_id, device_label)
   on conflict (user_id) do update set family_id = excluded.family_id, kind = excluded.kind, member_id = excluded.member_id, label = excluded.label;
@@ -201,9 +215,12 @@ begin
   return p.family_id;
 end $$;
 
-revoke all on function public.create_family(text, text, jsonb) from anon;
-revoke all on function public.create_pairing_code(text, uuid) from anon;
-revoke all on function public.redeem_pairing_code(text, text) from anon;
+revoke all on function public.create_family(text, text, jsonb) from public, anon;
+revoke all on function public.create_pairing_code(text, uuid) from public, anon;
+revoke all on function public.redeem_pairing_code(text, text) from public, anon;
+grant execute on function public.create_family(text, text, jsonb) to authenticated;
+grant execute on function public.create_pairing_code(text, uuid) to authenticated;
+grant execute on function public.redeem_pairing_code(text, text) to authenticated;
 
 -- Temps réel
 alter publication supabase_realtime add table public.events, public.members;
