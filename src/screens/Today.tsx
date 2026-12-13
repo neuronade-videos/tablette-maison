@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, dayLabel, eventDays, hm, longDate, ymd } from '../lib/dates'
-import type { FamilyEvent, Member } from '../lib/types'
+import type { Family, FamilyEvent, Member } from '../lib/types'
+import { describe, useWeather } from '../lib/weather'
 
 type Props = {
+  family: Family
   events: FamilyEvent[]
   members: Member[]
   onOpen: (e: FamilyEvent) => void
@@ -18,7 +20,8 @@ function useNow() {
   return now
 }
 
-export function Today({ events, members, onOpen, onAdd }: Props) {
+export function Today({ family, events, members, onOpen, onAdd }: Props) {
+  const weather = useWeather(family.lat, family.lon)
   const now = useNow()
   const today = ymd(now)
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
@@ -37,6 +40,16 @@ export function Today({ events, members, onOpen, onAdd }: Props) {
       <header className="hero">
         <div className="clock">{time}</div>
         <div className="date">{longDate(now)}</div>
+        {weather && (() => {
+          const d = describe(weather.code, weather.isDay)
+          return (
+            <div className="weather" title={family.city ?? ''}>
+              <span className="w-icon">{d.icon}</span>
+              <span className="w-now">{weather.now}°</span>
+              <span className="w-txt">{d.label} · {weather.min}° / {weather.max}°{weather.rain != null && weather.rain >= 30 ? ` · 🌂 ${weather.rain} %` : ''}</span>
+            </div>
+          )
+        })()}
         <div className="family-row">
           {members.map((m) => (
             <span key={m.id} className="avatar" style={{ background: m.color }} title={m.name}>

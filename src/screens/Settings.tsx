@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { googleStatus, type Home } from '../lib/data'
-import type { GoogleStatus, Member } from '../lib/types'
+import type { Family, GoogleStatus, Member } from '../lib/types'
+import { searchCity, type Place } from '../lib/weather'
 
 const COLORS = ['#3b82f6', '#ec4899', '#22c55e', '#a855f7', '#f97316', '#eab308', '#06b6d4', '#ef4444', '#64748b']
 
 export function Settings({ home, onChanged }: { home: Home; onChanged: () => void }) {
   return (
     <div className="settings stack">
+      <CityCard family={home.family} onChanged={onChanged} />
       <MembersCard members={home.members} familyId={home.family.id} onChanged={onChanged} />
       <PairingCard members={home.members} />
       <GoogleCard />
@@ -16,6 +18,37 @@ export function Settings({ home, onChanged }: { home: Home; onChanged: () => voi
         <button className="secondary" onClick={() => supabase.auth.signOut()}>Se déconnecter de cet appareil</button>
       </section>
     </div>
+  )
+}
+
+function CityCard({ family, onChanged }: { family: Family; onChanged: () => void }) {
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState<Place[] | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  async function search(e: React.FormEvent) {
+    e.preventDefault()
+    setMsg(null)
+    try { setResults(await searchCity(q.trim())) } catch { setMsg('Recherche impossible (internet ?).') }
+  }
+  async function pick(p: Place) {
+    await supabase.from('families').update({ city: p.name, lat: p.lat, lon: p.lon }).eq('id', family.id)
+    setResults(null); setQ('')
+    onChanged()
+  }
+  return (
+    <section className="card stack">
+      <h2>Ville (pour la météo)</h2>
+      <p className="muted">{family.city ? `Actuellement : ${family.city}` : 'Pas encore choisie.'}</p>
+      <form className="row" onSubmit={search}>
+        <input placeholder="Nom de la ville ou commune" value={q} onChange={(e) => setQ(e.target.value)} required />
+        <button className="secondary">Chercher</button>
+      </form>
+      {results && results.length === 0 && <p className="muted">Aucune ville trouvée.</p>}
+      {results && results.map((p) => (
+        <button key={`${p.lat}${p.lon}`} className="secondary left" onClick={() => pick(p)}>{p.name} <span className="muted small">{p.admin}</span></button>
+      ))}
+      {msg && <p className="note">{msg}</p>}
+    </section>
   )
 }
 

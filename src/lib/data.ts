@@ -52,6 +52,7 @@ export function useHome(userId: string | undefined) {
     if (!fid) return
     const ch = supabase.channel(`members-${fid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `family_id=eq.${fid}` }, () => load())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'families', filter: `id=eq.${fid}` }, () => load())
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [fid, load])

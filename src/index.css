@@ -78,3 +78,35 @@ main { max-width: 1400px; margin: 0 auto; padding: 16px; }
 .chip.on { background: var(--c); color: #fff; }
 
 .settings { max-width: 720px; margin: 0 auto; }
+
+/* Météo */
+.weather { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: clamp(1.1rem, 2.6vw, 1.6rem); }
+.w-icon { font-size: 1.6em; }
+.w-now { font-weight: 700; font-size: 1.3em; }
+.w-txt { color: var(--muted); }
+button.left { text-align: left; }
+
+/* Tablette murale : tout en plus grand, lisible de loin */
+.is-tablet main { max-width: none; padding: 24px 32px; }
+.is-tablet .clock { font-size: clamp(5rem, 14vw, 10rem); }
+.is-tablet .date { font-size: clamp(1.6rem, 3.6vw, 2.6rem); }
+.is-tablet .avatar { width: 84px; height: 84px; font-size: 2.2rem; }
+.is-tablet .avatar small { font-size: 1rem; bottom: -26px; }
+.is-tablet .family-row { gap: 22px; margin-top: 20px; }
+.is-tablet .days { margin-top: 40px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.is-tablet .day h2 { font-size: 1.5rem; }
+.is-tablet .event { font-size: 1.25rem; min-height: 68px; }
+.is-tablet .day.is-today .event { font-size: 1.6rem; min-height: 84px; }
+.is-tablet .mini { width: 34px; height: 34px; font-size: 1.1rem; }
+.is-tablet .add-small { width: 54px; height: 54px; font-size: 1.7rem; }
+.is-tablet .tabbar .fab { font-size: 1.4rem; padding: 1em 2em; }
+.fullscreen { position: fixed; top: 12px; right: 12px; z-index: 5; background: rgba(0,0,0,.08); color: var(--ink); font-size: .9rem; }
+
+/* Mode nuit : sombre et peu lumineux */
+html.night { --bg: #0b0f14; --card: #131a22; --ink: #c9d1d9; --muted: #7d8794; --line: #222b36; --accent: #3f7f6d; }
+html.night body { background: var(--bg); }
+.night .event, .night .chip, .night button.secondary, .night .tabbar button.on, .night input, .night select, .night textarea { background: #1a232d; color: var(--ink); }
+.night .tabbar { background: rgba(11,15,20,.95); }
+.night .add-small, .night .code-show { background: #17302a; }
+.night .note { background: #2a2414; border-color: #4a3d1c; }
+.night.is-tablet { filter: brightness(.75); }

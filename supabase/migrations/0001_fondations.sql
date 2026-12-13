@@ -144,7 +144,6 @@ create policy "membres gérés par parent" on public.members for all
   with check (family_id = public.my_family_id() and public.i_am_parent());
 
 create policy "accès lisibles" on public.family_access for select using (family_id = public.my_family_id());
-create policy "accès supprimables par parent" on public.family_access for delete using (family_id = public.my_family_id() and public.i_am_parent());
 
 create policy "codes lisibles par parent" on public.pairing_codes for select using (family_id = public.my_family_id() and public.i_am_parent());
 
@@ -189,8 +188,9 @@ begin
     c := lpad((floor(random()*1000000))::int::text, 6, '0');
     exit when not exists(select 1 from pairing_codes where code = c and used_at is null and expires_at > now());
   end loop;
-  delete from pairing_codes where code = c;
-  insert into pairing_codes(code, family_id, kind, member_id, created_by) values (c, fid, code_kind, for_member, auth.uid());
+  insert into pairing_codes(code, family_id, kind, member_id, created_by) values (c, fid, code_kind, for_member, auth.uid())
+  on conflict (code) do update set family_id = excluded.family_id, kind = excluded.kind, member_id = excluded.member_id,
+    created_by = excluded.created_by, expires_at = now() + interval '30 minutes', used_at = null;
   return c;
 end $$;
 
@@ -215,12 +215,6 @@ begin
   return p.family_id;
 end $$;
 
-revoke all on function public.create_family(text, text, jsonb) from public, anon;
-revoke all on function public.create_pairing_code(text, uuid) from public, anon;
-revoke all on function public.redeem_pairing_code(text, text) from public, anon;
-grant execute on function public.create_family(text, text, jsonb) to authenticated;
-grant execute on function public.create_pairing_code(text, uuid) to authenticated;
-grant execute on function public.redeem_pairing_code(text, text) to authenticated;
 
 -- Temps réel
 alter publication supabase_realtime add table public.events, public.members;

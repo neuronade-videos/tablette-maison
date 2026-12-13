@@ -30,6 +30,7 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
   const [editing, setEditing] = useState<{ event?: FamilyEvent; date: string } | null>(null)
   const isParent = home.access.kind === 'parent'
   useWakeLock(!isParent)
+  const night = useNight()
 
   // Retour de Google après « Relier Google Agenda »
   const [googleMsg, setGoogleMsg] = useState<string | null>(null)
@@ -43,11 +44,12 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
   }, [])
 
   return (
-    <div className={`app ${isParent ? 'is-parent' : 'is-tablet'}`}>
+    <div className={`app ${isParent ? 'is-parent' : 'is-tablet'} ${night ? 'night' : ''}`}>
+      {!isParent && <FullscreenButton />}
       {googleMsg && <div className="banner" onClick={() => setGoogleMsg(null)}>{googleMsg}</div>}
       <main>
         {tab === 'today' && (
-          <Today events={events} members={home.members}
+          <Today family={home.family} events={events} members={home.members}
             onOpen={(event) => setEditing({ event, date: ymd(new Date(event.starts_at)) })}
             onAdd={(date) => setEditing({ date })} />
         )}
@@ -64,6 +66,40 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
           defaultDate={editing.date} onClose={() => setEditing(null)} />
       )}
     </div>
+  )
+}
+
+/** Mode nuit : écran sombre de 21 h à 7 h (heure de Paris). */
+function useNight() {
+  const calc = () => {
+    const h = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+    return h >= 21 || h < 7
+  }
+  const [night, setNight] = useState(calc)
+  useEffect(() => {
+    const t = setInterval(() => setNight(calc()), 60000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => {
+    document.documentElement.classList.toggle('night', night)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? '#0b0f14' : '#2f6f5e')
+  }, [night])
+  return night
+}
+
+/** Plein écran sur la tablette (le navigateur exige un premier toucher). */
+function FullscreenButton() {
+  const [full, setFull] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  if (full || !document.documentElement.requestFullscreen) return null
+  return (
+    <button className="fullscreen" onClick={() => document.documentElement.requestFullscreen().catch(() => {})}>
+      ⛶ Plein écran
+    </button>
   )
 }
 

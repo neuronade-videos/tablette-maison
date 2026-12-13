@@ -16,7 +16,7 @@ export type Access = {
   label: string | null
 }
 
-export type Family = { id: string; name: string; timezone: string }
+export type Family = { id: string; name: string; timezone: string; city: string | null; lat: number | null; lon: number | null }
 
 export type FamilyEvent = {
   id: string
