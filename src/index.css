@@ -110,3 +110,13 @@ html.night body { background: var(--bg); }
 .night .add-small, .night .code-show { background: #17302a; }
 .night .note { background: #2a2414; border-color: #4a3d1c; }
 .night.is-tablet { filter: brightness(.75); }
+
+/* Demain à l'école */
+.school { max-width: 1400px; margin: 22px auto 0; display: flex; flex-direction: column; gap: 12px; }
+.school-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.school-w { font-size: 1.1rem; }
+.outfit { display: flex; flex-wrap: wrap; gap: 10px; }
+.outfit-item { background: #eef6f3; border-radius: 12px; padding: 8px 12px; font-size: 1.05rem; }
+.night .outfit-item { background: #17302a; }
+.is-tablet .school h2 { font-size: 1.5rem; }
+.is-tablet .school-w, .is-tablet .outfit-item { font-size: 1.35rem; }

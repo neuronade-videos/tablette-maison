@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, dayLabel, eventDays, hm, longDate, ymd } from '../lib/dates'
 import type { Family, FamilyEvent, Member } from '../lib/types'
-import { describe, useWeather } from '../lib/weather'
+import { describe, outfit, useWeather } from '../lib/weather'
 
 type Props = {
   family: Family
@@ -22,6 +22,7 @@ function useNow() {
 
 export function Today({ family, events, members, onOpen, onAdd }: Props) {
   const weather = useWeather(family.lat, family.lon)
+  const school = useWeather(family.school_lat ?? family.lat, family.school_lon ?? family.lon)
   const now = useNow()
   const today = ymd(now)
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
@@ -60,6 +61,8 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
         </div>
       </header>
 
+      {school?.tomorrow && <SchoolCard t={school.tomorrow} city={family.school_city ?? family.city} />}
+
       <section className="days">
         {days.map((d, i) => (
           <div key={d.date} className={`day ${i === 0 ? 'is-today' : ''}`}>
@@ -89,5 +92,22 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
         ))}
       </section>
     </div>
+  )
+}
+
+function SchoolCard({ t, city }: { t: NonNullable<ReturnType<typeof useWeather>>['tomorrow'] & object; city: string | null | undefined }) {
+  const d = describe(t.code)
+  const dow = new Date(`${t.date}T12:00:00Z`).getUTCDay()
+  const noSchool = dow === 0 || dow === 6 || dow === 3
+  return (
+    <section className="school card">
+      <div className="school-head">
+        <h2>{noSchool ? 'Demain' : "Demain à l'école"}{city ? ` · ${city}` : ''}</h2>
+        <span className="school-w">{d.icon} {t.morning}° à 8 h <span className="muted">(ressenti {t.feels}°)</span> · max {t.max}°{t.rain >= 30 ? ` · 🌂 ${t.rain} %` : ''}</span>
+      </div>
+      <div className="outfit">
+        {outfit(t).map((o) => <span key={o} className="outfit-item">{o}</span>)}
+      </div>
+    </section>
   )
 }

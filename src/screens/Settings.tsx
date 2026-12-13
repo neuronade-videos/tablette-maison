@@ -10,6 +10,7 @@ export function Settings({ home, onChanged }: { home: Home; onChanged: () => voi
   return (
     <div className="settings stack">
       <CityCard family={home.family} onChanged={onChanged} />
+      <CityCard family={home.family} onChanged={onChanged} school />
       <MembersCard members={home.members} familyId={home.family.id} onChanged={onChanged} />
       <PairingCard members={home.members} />
       <GoogleCard />
@@ -21,7 +22,7 @@ export function Settings({ home, onChanged }: { home: Home; onChanged: () => voi
   )
 }
 
-function CityCard({ family, onChanged }: { family: Family; onChanged: () => void }) {
+function CityCard({ family, onChanged, school = false }: { family: Family; onChanged: () => void; school?: boolean }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Place[] | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -31,14 +32,14 @@ function CityCard({ family, onChanged }: { family: Family; onChanged: () => void
     try { setResults(await searchCity(q.trim())) } catch { setMsg('Recherche impossible (internet ?).') }
   }
   async function pick(p: Place) {
-    await supabase.from('families').update({ city: p.name, lat: p.lat, lon: p.lon }).eq('id', family.id)
+    await supabase.from('families').update(school ? { school_city: p.name, school_lat: p.lat, school_lon: p.lon } : { city: p.name, lat: p.lat, lon: p.lon }).eq('id', family.id)
     setResults(null); setQ('')
     onChanged()
   }
   return (
     <section className="card stack">
-      <h2>Ville (pour la météo)</h2>
-      <p className="muted">{family.city ? `Actuellement : ${family.city}` : 'Pas encore choisie.'}</p>
+      <h2>{school ? "Ville de l'école (météo de demain et tenue)" : 'Ville de la maison (météo du jour)'}</h2>
+      <p className="muted">{(school ? family.school_city : family.city) ? `Actuellement : ${school ? family.school_city : family.city}` : 'Pas encore choisie.'}</p>
       <form className="row" onSubmit={search}>
         <input placeholder="Nom de la ville ou commune" value={q} onChange={(e) => setQ(e.target.value)} required />
         <button className="secondary">Chercher</button>
