@@ -30,8 +30,12 @@ export type FamilyEvent = {
   source: 'app' | 'google'
   deleted: boolean
   shift_ok?: boolean
+  alerts?: Alert[]
   updated_at: string
 }
+
+/** Rappel d'un événement : d jours avant à l'heure t, ou m minutes avant le début. */
+export type Alert = { d?: number; t?: string; m?: number }
 
 export type GoogleStatus = {
   connected: boolean

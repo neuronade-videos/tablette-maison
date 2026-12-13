@@ -3,12 +3,14 @@ import { supabase } from '../lib/supabase'
 import { googleStatus, type Home } from '../lib/data'
 import type { Family, GoogleStatus, Member } from '../lib/types'
 import { searchCity, type Place } from '../lib/weather'
+import { disablePush, enablePush, pushState, refreshPush, testPush, type PushState } from '../lib/push'
 
 const COLORS = ['#3b82f6', '#ec4899', '#22c55e', '#a855f7', '#f97316', '#eab308', '#06b6d4', '#ef4444', '#64748b']
 
 export function Settings({ home, onChanged }: { home: Home; onChanged: () => void }) {
   return (
     <div className="settings stack">
+      <NotifCard userId={home.access.user_id} familyId={home.family.id} />
       <CityCard family={home.family} onChanged={onChanged} />
       <CityCard family={home.family} onChanged={onChanged} school />
       <MembersCard members={home.members} familyId={home.family.id} onChanged={onChanged} />
@@ -19,6 +21,62 @@ export function Settings({ home, onChanged }: { home: Home; onChanged: () => voi
         <button className="secondary" onClick={() => supabase.auth.signOut()}>Se déconnecter de cet appareil</button>
       </section>
     </div>
+  )
+}
+
+function NotifCard({ userId, familyId }: { userId: string; familyId: string }) {
+  const [state, setState] = useState<PushState>('checking')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    pushState().then((s) => {
+      setState(s)
+      if (s === 'on') refreshPush(userId, familyId).catch(() => {})
+    }).catch(() => setState('unsupported'))
+  }, [userId, familyId])
+
+  async function test() {
+    setMsg(null)
+    try {
+      const n = await testPush()
+      setMsg(n > 0 ? 'Notification envoyée : elle doit apparaître dans quelques secondes.' : "Aucun téléphone abonné n'a été trouvé. Réactive les notifications.")
+    } catch { setMsg("L'essai n'est pas parti (internet ?).") }
+  }
+  async function enable() {
+    setBusy(true); setMsg(null)
+    try {
+      const s = await enablePush(userId, familyId)
+      setState(s)
+      if (s === 'on') await test()
+    } catch { setMsg("Ça n'a pas marché. Réessaie dans un instant.") }
+    setBusy(false)
+  }
+  async function disable() {
+    setBusy(true)
+    await disablePush().catch(() => {})
+    setState('off'); setMsg(null); setBusy(false)
+  }
+
+  return (
+    <section className="card stack">
+      <h2>🔔 Notifications sur ce téléphone</h2>
+      <p className="muted">Tu reçois : les rappels des rendez-vous (la veille à 19h, 1h avant…), les rappels sur mesure, et l'annonce quand quelqu'un travaille le soir ou la nuit. Après une nuit de travail, les notifications attendent 14h pour ne pas réveiller.</p>
+      {state === 'checking' && <p className="muted">Vérification…</p>}
+      {state === 'ios-install' && (
+        <p className="note">Sur iPhone, il faut d'abord installer l'appli : dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ». Ouvre ensuite l'appli depuis sa nouvelle icône et reviens ici.</p>
+      )}
+      {state === 'unsupported' && <p className="note">Ce navigateur ne sait pas recevoir de notifications. Sur Android, ouvre l'appli dans Chrome ; sur iPhone, dans Safari puis installe-la sur l'écran d'accueil.</p>}
+      {state === 'denied' && <p className="note">Les notifications sont bloquées pour cette appli. Va dans les réglages du téléphone, rubrique Notifications, trouve « Tablette Maison » (ou ton navigateur) et autorise-les, puis reviens ici.</p>}
+      {state === 'off' && <button className="big" onClick={enable} disabled={busy}>Activer les notifications</button>}
+      {state === 'on' && (
+        <div className="row wrap">
+          <span className="grow">✅ Activées sur ce téléphone</span>
+          <button className="secondary" onClick={test}>Envoyer un essai</button>
+          <button className="link" onClick={disable} disabled={busy}>Désactiver</button>
+        </div>
+      )}
+      {msg && <p className="note">{msg}</p>}
+    </section>
   )
 }
 

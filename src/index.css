@@ -153,3 +153,26 @@ html.night body { background: var(--bg); }
 .night .editor { background: #1a232d; }
 .center { text-align: center; }
 .shifts { max-width: 900px; margin: 0 auto; }
+
+/* Rappels */
+.reminders { max-width: 720px; margin: 0 auto; }
+.reminders-today { gap: 8px; }
+.reminders-today.compact { max-width: 1400px; margin: 18px auto 0; }
+.rem-row { display: flex; align-items: center; gap: 12px; text-align: left; background: #faf8f5; color: var(--ink); padding: 10px 12px; font-weight: 500; min-height: 52px; }
+.rem-row .box { width: 30px; height: 30px; flex: none; border-radius: 9px; border: 2px solid var(--accent); display: grid; place-items: center; color: #fff; font-weight: 700; }
+.rem-row.done .box { background: var(--accent); }
+.rem-row.done .rem-what { text-decoration: line-through; color: var(--muted); }
+.rem-when { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.4em; }
+.rem-what { flex: 1; }
+.night .rem-row { background: #1a232d; }
+.is-tablet .rem-row { font-size: 1.35rem; min-height: 68px; }
+.is-tablet .rem-row .box { width: 40px; height: 40px; }
+.is-tablet .reminders-today.compact h2 { font-size: 1.5rem; }
+
+/* Barre du bas sur petit téléphone */
+@media (max-width: 560px) {
+  .tabbar { gap: 4px; padding: 10px 6px; justify-content: space-around; }
+  .tabbar button { font-size: .85rem; padding: .55em .5em; }
+  .tabbar .fab { font-size: .9rem; padding: .7em .9em; }
+  .live { right: 4px; top: -20px; font-size: .7rem; }
+}

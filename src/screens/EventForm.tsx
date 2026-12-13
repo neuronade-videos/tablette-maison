@@ -2,7 +2,16 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { requestGoogleSync } from '../lib/data'
 import { addDays, hm, parisToIso, ymd } from '../lib/dates'
-import type { FamilyEvent, Member } from '../lib/types'
+import type { Alert, FamilyEvent, Member } from '../lib/types'
+
+const PRESETS: { a: Alert; label: string; timed?: boolean }[] = [
+  { a: { d: 2, t: '19:00' }, label: '2 jours avant (19h)' },
+  { a: { d: 1, t: '19:00' }, label: 'La veille (19h)' },
+  { a: { d: 0, t: '08:00' }, label: 'Le matin (8h)' },
+  { a: { m: 60 }, label: '1h avant', timed: true },
+  { a: { m: 15 }, label: '15 min avant', timed: true },
+]
+const same = (x: Alert, y: Alert) => x.d === y.d && x.t === y.t && x.m === y.m
 
 type Props = {
   familyId: string
@@ -20,6 +29,7 @@ export function EventForm({ familyId, members, event, defaultDate, onClose }: Pr
   const [end, setEnd] = useState(event && !event.all_day ? hm(event.ends_at) : '10:00')
   const [who, setWho] = useState<string[]>(event?.member_ids ?? [])
   const [notes, setNotes] = useState(event?.notes ?? '')
+  const [alerts, setAlerts] = useState<Alert[]>(event ? event.alerts ?? [] : [{ d: 1, t: '19:00' }, { m: 60 }])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -32,7 +42,8 @@ export function EventForm({ familyId, members, event, defaultDate, onClose }: Pr
     const starts_at = allDay ? parisToIso(date) : parisToIso(date, start)
     let ends_at = allDay ? parisToIso(addDays(date, 1)) : parisToIso(date, end)
     if (!allDay && ends_at <= starts_at) ends_at = parisToIso(addDays(date, 1), end) // finit le lendemain (ex. nuit)
-    const row = { title: title.trim(), starts_at, ends_at, all_day: allDay, member_ids: who, notes: notes.trim() || null, shift_ok: false }
+    const kept = allDay ? alerts.filter((a) => a.m == null) : alerts
+    const row = { title: title.trim(), starts_at, ends_at, all_day: allDay, member_ids: who, notes: notes.trim() || null, shift_ok: false, alerts: kept }
     setBusy(true)
     const { error } = event
       ? await supabase.from('events').update(row).eq('id', event.id)
@@ -75,6 +86,20 @@ export function EventForm({ familyId, members, event, defaultDate, onClose }: Pr
                 {m.emoji} {m.name}
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <p className="muted small">🔔 Me le rappeler (notification sur le téléphone des parents concernés)</p>
+          <div className="chips">
+            {PRESETS.filter((p) => !(allDay && p.timed)).map((p) => {
+              const on = alerts.some((a) => same(a, p.a))
+              return (
+                <button type="button" key={p.label} className={`chip ${on ? 'on' : ''}`} style={{ '--c': '#2f6f5e' } as React.CSSProperties}
+                  onClick={() => setAlerts(on ? alerts.filter((a) => !same(a, p.a)) : [...alerts, p.a])}>
+                  {p.label}
+                </button>
+              )
+            })}
           </div>
         </div>
         <label>Note (facultatif)<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} /></label>

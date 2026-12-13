@@ -27,6 +27,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/functions\//],
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

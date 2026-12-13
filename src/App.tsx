@@ -9,6 +9,8 @@ import { Today } from './screens/Today'
 import { EventForm } from './screens/EventForm'
 import { Settings } from './screens/Settings'
 import { Shifts } from './screens/Shifts'
+import { ReminderForm, Reminders, TodayReminders } from './screens/Reminders'
+import { useReminders, type Reminder } from './lib/reminders'
 
 export default function App() {
   const session = useSession()
@@ -28,8 +30,12 @@ function Signed({ userId }: { userId: string }) {
 function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['home']>; reload: () => void }) {
   const { events, live } = useEvents(home.family.id)
   const shifts = useShifts(home.family.id)
-  const [tab, setTab] = useState<'today' | 'shifts' | 'settings'>('today')
+  const [tab, setTab] = useState<'today' | 'shifts' | 'reminders' | 'settings'>('today')
   const [editing, setEditing] = useState<{ event?: FamilyEvent; date: string } | null>(null)
+  const [editingRem, setEditingRem] = useState<{ reminder?: Reminder } | null>(null)
+  const today = useToday()
+  const rem = useReminders(home.family.id, today)
+  const toggleRem = (r: Reminder) => rem.toggle(r, today, home.access.member_id)
   const isParent = home.access.kind === 'parent'
   useWakeLock(!isParent)
   const night = useNight()
@@ -53,7 +59,12 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
         {tab === 'today' && (
           <Today family={home.family} shifts={shifts} canEdit={isParent} events={events} members={home.members}
             onOpen={(event) => setEditing({ event, date: ymd(new Date(event.starts_at)) })}
-            onAdd={(date) => setEditing({ date })} />
+            onAdd={(date) => setEditing({ date })}
+            reminders={<TodayReminders reminders={rem.reminders} done={rem.done} today={today} members={home.members} onToggle={toggleRem} compact />} />
+        )}
+        {tab === 'reminders' && (
+          <Reminders reminders={rem.reminders} done={rem.done} today={today} members={home.members} onToggle={toggleRem}
+            onOpen={(reminder) => setEditingRem({ reminder })} onAdd={() => setEditingRem({})} />
         )}
         {tab === 'shifts' && (
           <Shifts shifts={shifts} members={home.members} events={events} canEdit={isParent}
@@ -64,7 +75,8 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
       <nav className="tabbar">
         <button className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>📅 Agenda</button>
         {shifts.plans.length > 0 && <button className={tab === 'shifts' ? 'on' : ''} onClick={() => setTab('shifts')}>🔁 3×8</button>}
-        <button className="fab" onClick={() => setEditing({ date: ymd(new Date()) })}>＋ Ajouter</button>
+        <button className="fab" onClick={() => (tab === 'reminders' ? setEditingRem({}) : setEditing({ date: ymd(new Date()) }))}>＋ Ajouter</button>
+        <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>🔔 Rappels</button>
         {isParent && <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>⚙️ Réglages</button>}
         <LiveDot live={live} />
       </nav>
@@ -72,8 +84,22 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
         <EventForm familyId={home.family.id} members={home.members} event={editing.event}
           defaultDate={editing.date} onClose={() => setEditing(null)} />
       )}
+      {editingRem && (
+        <ReminderForm familyId={home.family.id} members={home.members} reminder={editingRem.reminder}
+          today={today} onClose={() => { setEditingRem(null); rem.reload() }} />
+      )}
     </div>
   )
+}
+
+/** La date du jour (AAAA-MM-JJ, Paris), qui change toute seule à minuit. */
+function useToday() {
+  const [today, setToday] = useState(() => ymd(new Date()))
+  useEffect(() => {
+    const t = setInterval(() => setToday(ymd(new Date())), 60000)
+    return () => clearInterval(t)
+  }, [])
+  return today
 }
 
 /** Mode nuit : écran sombre de 21 h à 7 h (heure de Paris). */
