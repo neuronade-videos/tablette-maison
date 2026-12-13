@@ -29,6 +29,7 @@ export type FamilyEvent = {
   notes: string | null
   source: 'app' | 'google'
   deleted: boolean
+  shift_ok?: boolean
   updated_at: string
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import type { Access, Family, FamilyEvent, GoogleStatus, Member } from './types'
+import { cycleCode, type Code, type Override, type Plan } from './shifts'
 
 /** Petite mémoire locale : l'écran reste affiché même si internet coupe. */
 function cached<T>(key: string, fallback: T): T {
@@ -117,4 +118,50 @@ export function requestGoogleSync(delay = 1500) {
 export async function googleStatus(): Promise<GoogleStatus | null> {
   const { data } = await supabase.rpc('google_status')
   return (data as GoogleStatus[] | null)?.[0] ?? null
+}
+
+export type ShiftData = { plans: Plan[]; overrides: Map<string, Map<string, Code>> }
+
+/** Plannings 3×8 de la famille, tenus à jour en temps réel. */
+export function useShifts(familyId: string | undefined) {
+  const [data, setData] = useState<ShiftData>(() => {
+    const c = cached<{ plans: Plan[]; ov: Override[] } | null>('tm-shifts', null)
+    return c ? build(c.plans, c.ov) : { plans: [], overrides: new Map() }
+  })
+  const load = useCallback(async () => {
+    if (!familyId) return
+    const [{ data: plans, error }, { data: ov }] = await Promise.all([
+      supabase.from('shift_plans').select('*').eq('family_id', familyId),
+      supabase.from('shift_overrides').select('*').eq('family_id', familyId),
+    ])
+    if (error) return
+    setData(build(plans ?? [], ov ?? []))
+    save('tm-shifts', { plans, ov })
+  }, [familyId])
+  useEffect(() => {
+    if (!familyId) return
+    load()
+    const ch = supabase.channel(`shifts-${familyId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_overrides', filter: `family_id=eq.${familyId}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_plans', filter: `family_id=eq.${familyId}` }, () => load())
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [familyId, load])
+  return { ...data, reload: load }
+}
+
+function build(plans: Plan[], ov: Override[]): ShiftData {
+  const overrides = new Map<string, Map<string, Code>>()
+  for (const o of ov) {
+    if (!overrides.has(o.plan_id)) overrides.set(o.plan_id, new Map())
+    overrides.get(o.plan_id)!.set(o.day, o.code)
+  }
+  return { plans, overrides }
+}
+
+export async function setDayCode(plan: Plan, day: string, code: Code | null) {
+  if (code === null || code === cycleCode(plan, day)) {
+    return supabase.from('shift_overrides').delete().eq('plan_id', plan.id).eq('day', day)
+  }
+  return supabase.from('shift_overrides').upsert({ plan_id: plan.id, family_id: plan.family_id, day, code })
 }

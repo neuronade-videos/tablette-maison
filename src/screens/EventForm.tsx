@@ -32,7 +32,7 @@ export function EventForm({ familyId, members, event, defaultDate, onClose }: Pr
     const starts_at = allDay ? parisToIso(date) : parisToIso(date, start)
     let ends_at = allDay ? parisToIso(addDays(date, 1)) : parisToIso(date, end)
     if (!allDay && ends_at <= starts_at) ends_at = parisToIso(addDays(date, 1), end) // finit le lendemain (ex. nuit)
-    const row = { title: title.trim(), starts_at, ends_at, all_day: allDay, member_ids: who, notes: notes.trim() || null }
+    const row = { title: title.trim(), starts_at, ends_at, all_day: allDay, member_ids: who, notes: notes.trim() || null, shift_ok: false }
     setBusy(true)
     const { error } = event
       ? await supabase.from('events').update(row).eq('id', event.id)

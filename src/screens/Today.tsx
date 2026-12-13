@@ -2,9 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { addDays, dayLabel, eventDays, hm, longDate, ymd } from '../lib/dates'
 import type { Family, FamilyEvent, Member } from '../lib/types'
 import { describe, outfit, useWeather } from '../lib/weather'
+import { SHIFT, codeFor, findConflicts, statusNow } from '../lib/shifts'
+import type { ShiftData } from '../lib/data'
+import { Conflicts } from '../components/Conflicts'
 
 type Props = {
   family: Family
+  shifts: ShiftData
+  canEdit: boolean
   events: FamilyEvent[]
   members: Member[]
   onOpen: (e: FamilyEvent) => void
@@ -20,7 +25,7 @@ function useNow() {
   return now
 }
 
-export function Today({ family, events, members, onOpen, onAdd }: Props) {
+export function Today({ family, shifts, canEdit, events, members, onOpen, onAdd }: Props) {
   const weather = useWeather(family.lat, family.lon)
   const school = useWeather(family.school_lat ?? family.lat, family.school_lon ?? family.lon)
   const now = useNow()
@@ -34,6 +39,7 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
     return list.map((d) => ({ date: d, events: map.get(d)!.sort((a, b) => Number(b.all_day) - Number(a.all_day) || a.starts_at.localeCompare(b.starts_at)) }))
   }, [events, today])
 
+  const conflicts = useMemo(() => findConflicts(events, shifts.plans, shifts.overrides, members, today, 14), [events, shifts, members, today])
   const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(now)
 
   return (
@@ -61,6 +67,20 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
         </div>
       </header>
 
+      {shifts.plans.map((p) => {
+        const m = byId.get(p.member_id)
+        if (!m) return null
+        const st = statusNow(p, shifts.overrides.get(p.id) ?? new Map(), m.name, now, today)
+        return (
+          <div key={p.id} className={`shift-banner ${st.calm ? 'calm' : ''}`}>
+            <span className="sb-icon">{st.icon}</span>
+            <span><strong>{st.text}</strong>{st.sub && <span className="muted"> · {st.sub}</span>}</span>
+          </div>
+        )
+      })}
+
+      <Conflicts conflicts={conflicts} members={members} canEdit={canEdit} onOpen={onOpen} compact />
+
       {school?.tomorrow && <SchoolCard t={school.tomorrow} city={family.school_city ?? family.city} />}
 
       <section className="days">
@@ -68,6 +88,12 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
           <div key={d.date} className={`day ${i === 0 ? 'is-today' : ''}`}>
             <div className="day-head">
               <h2>{dayLabel(d.date, today)}</h2>
+              <span className="grow" />
+              {shifts.plans.map((p) => {
+                const c = codeFor(p, shifts.overrides.get(p.id) ?? new Map(), d.date)
+                const m = byId.get(p.member_id)
+                return <span key={p.id} className="shift-chip" style={{ '--c': SHIFT[c].color } as React.CSSProperties} title={`${m?.name} : ${SHIFT[c].label}`}>{SHIFT[c].icon} {m?.name} {SHIFT[c].label.toLowerCase()}</span>
+              })}
               <button className="add-small" onClick={() => onAdd(d.date)} aria-label="Ajouter">＋</button>
             </div>
             {d.events.length === 0 && <p className="muted empty">Rien de prévu</p>}
@@ -78,6 +104,7 @@ export function Today({ family, events, members, onOpen, onAdd }: Props) {
                 <span className="what">
                   {e.title}
                   {e.source === 'google' && <span className="tag" title="Ajouté depuis Google Agenda">G</span>}
+                  {conflicts.some((c) => c.event.id === e.id) && <span className="tag warn" title="Tombe mal avec le 3×8">⚠️</span>}
                 </span>
                 <span className="who">
                   {e.member_ids.length === 0

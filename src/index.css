@@ -120,3 +120,36 @@ html.night body { background: var(--bg); }
 .night .outfit-item { background: #17302a; }
 .is-tablet .school h2 { font-size: 1.5rem; }
 .is-tablet .school-w, .is-tablet .outfit-item { font-size: 1.35rem; }
+
+/* 3×8 */
+.shift-banner { max-width: 1400px; margin: 18px auto 0; display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: var(--radius); padding: 14px 18px; font-size: 1.15rem; }
+.shift-banner .sb-icon { font-size: 2rem; }
+.shift-banner.calm { background: #e8eefc; }
+.night .shift-banner.calm { background: #18233a; }
+.is-tablet .shift-banner { font-size: 1.6rem; padding: 20px 26px; }
+.is-tablet .shift-banner .sb-icon { font-size: 2.8rem; }
+.shift-chip { font-size: .8rem; border-radius: 999px; padding: 3px 9px; color: #fff; background: var(--c); white-space: nowrap; margin-right: 8px; }
+.is-tablet .shift-chip { font-size: 1rem; }
+.tag.warn { background: #fff3cd; }
+.conflicts { max-width: 1400px; margin: 18px auto 0; border: 2px solid #f5c26b; }
+.conflict { border-top: 1px solid var(--line); padding-top: 10px; }
+.conflict p { margin: 0 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { color: #fff; border-radius: 999px; padding: 3px 10px; font-size: .85rem; }
+.grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wd { text-align: center; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; background: #faf8f5; color: var(--ink); border-bottom: 5px solid var(--c); border-radius: 10px; font-weight: 500; min-height: 74px; }
+.cell:disabled { opacity: 1; cursor: default; }
+.cell.today { outline: 3px solid var(--accent); }
+.cell.past { opacity: .5 !important; }
+.cell .num { font-size: .8rem; color: var(--muted); }
+.cell .ic { font-size: 1.3rem; }
+.cell .lb { font-size: .72rem; }
+.night .cell { background: #1a232d; }
+.big-chip { font-size: 1.1rem; padding: .8em 1.1em; }
+.num-input { width: 4.5em; }
+.code-select { width: auto; flex: 1; }
+.editor { background: #faf8f5; padding: 14px; border-radius: 14px; }
+.night .editor { background: #1a232d; }
+.center { text-align: center; }
+.shifts { max-width: 900px; margin: 0 auto; }

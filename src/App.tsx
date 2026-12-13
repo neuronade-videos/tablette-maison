@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { configured } from './lib/supabase'
-import { useEvents, useHome, useSession, type Live } from './lib/data'
+import { useEvents, useHome, useSession, useShifts, type Live } from './lib/data'
 import { ymd } from './lib/dates'
 import type { FamilyEvent } from './lib/types'
 import { Welcome } from './screens/Welcome'
@@ -8,6 +8,7 @@ import { Setup } from './screens/Setup'
 import { Today } from './screens/Today'
 import { EventForm } from './screens/EventForm'
 import { Settings } from './screens/Settings'
+import { Shifts } from './screens/Shifts'
 
 export default function App() {
   const session = useSession()
@@ -26,7 +27,8 @@ function Signed({ userId }: { userId: string }) {
 
 function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['home']>; reload: () => void }) {
   const { events, live } = useEvents(home.family.id)
-  const [tab, setTab] = useState<'today' | 'settings'>('today')
+  const shifts = useShifts(home.family.id)
+  const [tab, setTab] = useState<'today' | 'shifts' | 'settings'>('today')
   const [editing, setEditing] = useState<{ event?: FamilyEvent; date: string } | null>(null)
   const isParent = home.access.kind === 'parent'
   useWakeLock(!isParent)
@@ -49,14 +51,19 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
       {googleMsg && <div className="banner" onClick={() => setGoogleMsg(null)}>{googleMsg}</div>}
       <main>
         {tab === 'today' && (
-          <Today family={home.family} events={events} members={home.members}
+          <Today family={home.family} shifts={shifts} canEdit={isParent} events={events} members={home.members}
             onOpen={(event) => setEditing({ event, date: ymd(new Date(event.starts_at)) })}
             onAdd={(date) => setEditing({ date })} />
+        )}
+        {tab === 'shifts' && (
+          <Shifts shifts={shifts} members={home.members} events={events} canEdit={isParent}
+            onOpen={(event) => setEditing({ event, date: ymd(new Date(event.starts_at)) })} onChanged={shifts.reload} />
         )}
         {tab === 'settings' && isParent && <Settings home={home} onChanged={reload} />}
       </main>
       <nav className="tabbar">
         <button className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>📅 Agenda</button>
+        {shifts.plans.length > 0 && <button className={tab === 'shifts' ? 'on' : ''} onClick={() => setTab('shifts')}>🔁 3×8</button>}
         <button className="fab" onClick={() => setEditing({ date: ymd(new Date()) })}>＋ Ajouter</button>
         {isParent && <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>⚙️ Réglages</button>}
         <LiveDot live={live} />
