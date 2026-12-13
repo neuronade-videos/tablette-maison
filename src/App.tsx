@@ -79,7 +79,7 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
 /** Mode nuit : écran sombre de 21 h à 7 h (heure de Paris). */
 function useNight() {
   const calc = () => {
-    const h = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).find((p) => p.type === 'hour')!.value)
     return h >= 21 || h < 7
   }
   const [night, setNight] = useState(calc)
