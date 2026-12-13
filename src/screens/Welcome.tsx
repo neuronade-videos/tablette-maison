@@ -32,13 +32,13 @@ function ParentLogin({ onBack }: { onBack: () => void }) {
     e.preventDefault()
     setBusy(true); setMsg(null)
     if (creating) {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } })
-      if (error) setMsg(traduire(error.message))
-      else if (!data.session) setMsg('Compte créé. Ouvre le mail de confirmation, clique sur le lien, puis reviens te connecter ici.')
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setMsg(traduire(error.message))
+      const { data, error } = await supabase.functions.invoke('parent-signup', { body: { email, password } })
+      let m = data?.error as string | undefined
+      if (!m && error && 'context' in error) { try { m = (await (error as { context: Response }).context.json()).error } catch { /* */ } }
+      if (m || error) { setMsg(m ?? 'Création impossible, réessaie.'); setBusy(false); return }
     }
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+    if (error) setMsg(traduire(error.message))
     setBusy(false)
   }
 

@@ -18,4 +18,4 @@ cp .env.example .env   # remplir avec l'URL et la clé publique Supabase
 npm install
 npm run dev
 ```
-Base de données : `supabase/migrations/`. Fonctions serveur : `supabase/functions/`.
+Base de données : `supabase/migrations/`. Fonctions serveur : `supabase/functions/` (au déploiement, `../_shared/x.ts` devient `./x.ts`, fichiers copiés à côté de `index.ts`).
