@@ -44,6 +44,8 @@ Deno.serve(async (req) => {
   if (!cron || cron !== (await secret(db, 'cron_secret'))) {
     const user = await userFromRequest(req)
     if (!user) return json({ error: 'Non connecté' }, 401)
+    const asked = await req.json().catch(() => ({}))
+    if (asked?.announcement_id) return json(await announce(db, user.id, asked.announcement_id))
     const errors: string[] = []
     const n = await sendToUsers(db, [user.id], { title: 'Tablette Maison', body: 'Les notifications marchent sur ce téléphone ✅', tag: 'test' }, errors)
     return json({ sent: n, errors })
@@ -158,6 +160,26 @@ async function runFamily(db: SupabaseClient, fid: string, now: number, today: st
     for (const m of parents.filter((x) => x.id !== p.member_id)) await fire(`shift:${p.id}:${today}`, m.id, at(today, '13:00'), msg)
   }
   return sent
+}
+
+const KIND_ICON: Record<string, string> = { info: '💬', conge: '🏖️', attention: '⚠️', besoin: '🙋', bravo: '🎉' }
+
+/** Nouvelle annonce « Un truc à dire ? » : on prévient les parents (sauf celui qui l'a écrite). */
+async function announce(db: SupabaseClient, userId: string, id: string) {
+  const { data: acc } = await db.from('family_access').select('family_id').eq('user_id', userId).maybeSingle()
+  const { data: a } = await db.from('announcements').select('*').eq('id', id).maybeSingle()
+  if (!acc || !a || a.family_id !== acc.family_id) return { sent: 0 }
+  const fresh = Date.now() - new Date(a.created_at).getTime() < 10 * 60000
+  if (!fresh) return { sent: 0 }
+  const { error } = await db.from('notification_log').insert({ key: `annonce:${a.id}`, family_id: a.family_id })
+  if (error) return { sent: 0 } // déjà envoyée
+  const { data: who } = a.member_id ? await db.from('members').select('name').eq('id', a.member_id).maybeSingle() : { data: null }
+  const { data: parents } = await db.from('family_access').select('user_id').eq('family_id', a.family_id).eq('kind', 'parent')
+  const targets = (parents ?? []).map((p) => p.user_id).filter((u) => u !== userId)
+  const fmt = (d: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(`${d}T12:00:00Z`))
+  const when = a.kind === 'conge' ? ` (du ${fmt(a.from_day)} au ${fmt(a.until_day)})` : ''
+  const sent = await sendToUsers(db, targets, { title: `${KIND_ICON[a.kind] ?? '📣'} ${who?.name ?? 'Annonce'} a un truc à dire`, body: `${a.text}${when}`, tag: `annonce-${a.id}` })
+  return { sent }
 }
 
 async function sendToUsers(db: SupabaseClient, userIds: string[], msg: Msg, errors: string[] = []) {

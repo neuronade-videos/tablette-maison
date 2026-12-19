@@ -13,6 +13,7 @@ import { ReminderForm, Reminders, TodayReminders } from './screens/Reminders'
 import { useReminders, type Reminder } from './lib/reminders'
 import { Routines } from './screens/Routines'
 import { useRoutines } from './lib/routines'
+import { Announcements, useAnnouncements } from './components/Announcements'
 
 export default function App() {
   const session = useSession()
@@ -39,6 +40,7 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
   const rem = useReminders(home.family.id, today)
   const toggleRem = (r: Reminder) => rem.toggle(r, today, home.access.member_id)
   const routines = useRoutines(home.family.id, today)
+  const annonces = useAnnouncements(home.family.id, today)
   const isParent = home.access.kind === 'parent'
   useWakeLock(!isParent)
   const night = useNight()
@@ -63,6 +65,8 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
           <Today family={home.family} shifts={shifts} canEdit={isParent} events={events} members={home.members}
             onOpen={(event) => setEditing({ event, date: ymd(new Date(event.starts_at)) })}
             onAdd={(date) => setEditing({ date })}
+            announcements={<Announcements data={annonces} members={home.members} today={today} familyId={home.family.id}
+              myMemberId={home.access.member_id} isParent={isParent} shifts={shifts} />}
             reminders={<TodayReminders reminders={rem.reminders} done={rem.done} today={today} members={home.members} onToggle={toggleRem} compact />} />
         )}
         {tab === 'routines' && (

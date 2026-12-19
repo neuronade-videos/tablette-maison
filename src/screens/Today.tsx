@@ -15,6 +15,7 @@ type Props = {
   onOpen: (e: FamilyEvent) => void
   onAdd: (date: string) => void
   reminders?: React.ReactNode
+  announcements?: React.ReactNode
 }
 
 function useNow() {
@@ -26,7 +27,7 @@ function useNow() {
   return now
 }
 
-export function Today({ family, shifts, canEdit, events, members, onOpen, onAdd, reminders }: Props) {
+export function Today({ family, shifts, canEdit, events, members, onOpen, onAdd, reminders, announcements }: Props) {
   const weather = useWeather(family.lat, family.lon)
   const school = useWeather(family.school_lat ?? family.lat, family.school_lon ?? family.lon)
   const now = useNow()
@@ -79,6 +80,8 @@ export function Today({ family, shifts, canEdit, events, members, onOpen, onAdd,
           </div>
         )
       })}
+
+      {announcements}
 
       <Conflicts conflicts={conflicts} members={members} canEdit={canEdit} onOpen={onOpen} compact />
 
