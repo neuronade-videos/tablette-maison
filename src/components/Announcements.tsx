@@ -59,32 +59,23 @@ export function Announcements({ data, members, today, familyId, myMemberId, isPa
     data.reload()
   }
   return (
-    <section className="card stack announcements">
-      <div className="row">
-        <h2 className="grow">📣 Un truc à dire ?</h2>
-        <button className="secondary" onClick={() => setWriting(true)}>＋ Écrire</button>
-      </div>
-      {data.list.length === 0 && <p className="muted small">Rien pour l'instant. Une info, un congé, un besoin ? Écris-le ici, toute la famille le verra.</p>}
+    <div className="annonces-mini">
       {data.list.map((a) => {
         const m = a.member_id ? byId.get(a.member_id) : undefined
         const upcoming = a.from_day > today
+        const when = a.kind === 'conge' ? ` · ${upcoming ? 'bientôt, ' : ''}du ${fmt(a.from_day)} au ${fmt(a.until_day)}` : upcoming ? ` · à partir du ${fmt(a.from_day)}` : ''
         return (
-          <div key={a.id} className={`annonce k-${a.kind}`}>
-            <span className="annonce-icon">{icon(a.kind)}</span>
-            <span className="grow">
-              <span className="annonce-who">{m ? <><span className="mini" style={{ background: m.color }}>{m.emoji ?? m.name[0]}</span> {m.name}</> : 'Quelqu’un'}</span>
-              <span className="annonce-text">{a.text}</span>
-              {a.kind === 'conge'
-                ? <span className="muted small">{upcoming ? 'Bientôt : ' : ''}du {fmt(a.from_day)} au {fmt(a.until_day)}</span>
-                : a.from_day > today ? <span className="muted small">À partir du {fmt(a.from_day)}</span> : null}
-            </span>
-            <button className="link" onClick={() => remove(a)} aria-label="Retirer">✕</button>
+          <div key={a.id} className={`annonce-line k-${a.kind}`}>
+            <span>{icon(a.kind)}</span>
+            <span className="grow"><b>{m?.name ?? 'Quelqu’un'}</b> · {a.text}<span className="muted">{when}</span></span>
+            <button className="x" onClick={() => remove(a)} aria-label="Retirer">✕</button>
           </div>
         )
       })}
+      <button className="say-btn" onClick={() => setWriting(true)}>📣 Un truc à dire ?</button>
       {writing && <AnnouncementForm members={members} today={today} familyId={familyId} myMemberId={myMemberId} isParent={isParent} shifts={shifts}
         onClose={() => { setWriting(false); data.reload() }} />}
-    </section>
+    </div>
   )
 }
 

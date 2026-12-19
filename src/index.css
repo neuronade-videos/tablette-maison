@@ -239,19 +239,14 @@ html.night body { background: var(--bg); }
 .custom { border-top: 1px solid var(--line); padding-top: 12px; }
 button.left { text-align: left; }
 
-/* Un truc à dire ? */
-.announcements { max-width: 1400px; margin: 18px auto 0; gap: 10px; }
-.annonce { display: flex; align-items: flex-start; gap: 12px; background: #faf8f5; border-radius: 14px; padding: 12px; border-left: 6px solid #94a3b8; }
-.annonce.k-conge { border-left-color: #0ea5e9; background: #eef8fd; }
-.annonce.k-attention { border-left-color: #f59e0b; background: #fff8e8; }
-.annonce.k-besoin { border-left-color: #a855f7; }
-.annonce.k-bravo { border-left-color: #22c55e; background: #effaf2; }
-.annonce .grow { display: flex; flex-direction: column; gap: 3px; }
-.annonce-icon { font-size: 1.8rem; line-height: 1; }
-.annonce-who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; }
-.annonce-who .mini { width: 22px; height: 22px; font-size: .75rem; }
-.annonce-text { font-size: 1.1rem; }
-.night .annonce { background: #1a232d; }
-.is-tablet .annonce-text { font-size: 1.5rem; }
-.is-tablet .annonce-icon { font-size: 2.4rem; }
-.is-tablet .announcements h2 { font-size: 1.5rem; }
+/* Un truc à dire ? (discret) */
+.annonces-mini { max-width: 1400px; margin: 10px auto 0; display: flex; flex-direction: column; gap: 4px; }
+.annonce-line { display: flex; align-items: center; gap: 8px; font-size: .9rem; padding: 4px 8px; border-left: 3px solid #94a3b8; color: var(--ink); }
+.annonce-line.k-conge { border-left-color: #0ea5e9; }
+.annonce-line.k-attention { border-left-color: #f59e0b; }
+.annonce-line.k-besoin { border-left-color: #a855f7; }
+.annonce-line.k-bravo { border-left-color: #22c55e; }
+.annonce-line .x { background: none; color: var(--muted); padding: 0 4px; font-size: .8rem; font-weight: 400; opacity: .6; }
+.say-btn { align-self: flex-end; background: none; color: var(--muted); font-weight: 500; font-size: .8rem; padding: 2px 6px; opacity: .8; }
+.is-tablet .annonce-line { font-size: 1.1rem; }
+.is-tablet .say-btn { font-size: .95rem; }
