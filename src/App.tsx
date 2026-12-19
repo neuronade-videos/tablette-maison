@@ -11,6 +11,8 @@ import { Settings } from './screens/Settings'
 import { Shifts } from './screens/Shifts'
 import { ReminderForm, Reminders, TodayReminders } from './screens/Reminders'
 import { useReminders, type Reminder } from './lib/reminders'
+import { Routines } from './screens/Routines'
+import { useRoutines } from './lib/routines'
 
 export default function App() {
   const session = useSession()
@@ -30,12 +32,13 @@ function Signed({ userId }: { userId: string }) {
 function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['home']>; reload: () => void }) {
   const { events, live } = useEvents(home.family.id)
   const shifts = useShifts(home.family.id)
-  const [tab, setTab] = useState<'today' | 'shifts' | 'reminders' | 'settings'>('today')
+  const [tab, setTab] = useState<'today' | 'shifts' | 'routines' | 'reminders' | 'settings'>('today')
   const [editing, setEditing] = useState<{ event?: FamilyEvent; date: string } | null>(null)
   const [editingRem, setEditingRem] = useState<{ reminder?: Reminder } | null>(null)
   const today = useToday()
   const rem = useReminders(home.family.id, today)
   const toggleRem = (r: Reminder) => rem.toggle(r, today, home.access.member_id)
+  const routines = useRoutines(home.family.id, today)
   const isParent = home.access.kind === 'parent'
   useWakeLock(!isParent)
   const night = useNight()
@@ -62,6 +65,9 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
             onAdd={(date) => setEditing({ date })}
             reminders={<TodayReminders reminders={rem.reminders} done={rem.done} today={today} members={home.members} onToggle={toggleRem} compact />} />
         )}
+        {tab === 'routines' && (
+          <Routines data={routines} members={home.members} today={today} isParent={isParent} familyId={home.family.id} userId={home.access.user_id} />
+        )}
         {tab === 'reminders' && (
           <Reminders reminders={rem.reminders} done={rem.done} today={today} members={home.members} onToggle={toggleRem}
             onOpen={(reminder) => setEditingRem({ reminder })} onAdd={() => setEditingRem({})} />
@@ -73,11 +79,12 @@ function Main({ home, reload }: { home: NonNullable<ReturnType<typeof useHome>['
         {tab === 'settings' && isParent && <Settings home={home} onChanged={reload} />}
       </main>
       <nav className="tabbar">
-        <button className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>📅 Agenda</button>
-        {shifts.plans.length > 0 && <button className={tab === 'shifts' ? 'on' : ''} onClick={() => setTab('shifts')}>🔁 3×8</button>}
-        <button className="fab" onClick={() => (tab === 'reminders' ? setEditingRem({}) : setEditing({ date: ymd(new Date()) }))}>＋ Ajouter</button>
-        <button className={tab === 'reminders' ? 'on' : ''} onClick={() => setTab('reminders')}>🔔 Rappels</button>
-        {isParent && <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>⚙️ Réglages</button>}
+        <Tab on={tab === 'today'} icon="📅" label="Agenda" onClick={() => setTab('today')} />
+        {shifts.plans.length > 0 && <Tab on={tab === 'shifts'} icon="🔁" label="3×8" onClick={() => setTab('shifts')} />}
+        <Tab on={tab === 'routines'} icon="⭐" label="Routines" onClick={() => setTab('routines')} />
+        <button className="fab" onClick={() => (tab === 'reminders' ? setEditingRem({}) : setEditing({ date: ymd(new Date()) }))}>＋<span className="tl"> Ajouter</span></button>
+        <Tab on={tab === 'reminders'} icon="🔔" label="Rappels" onClick={() => setTab('reminders')} />
+        {isParent && <Tab on={tab === 'settings'} icon="⚙️" label="Réglages" onClick={() => setTab('settings')} />}
         <LiveDot live={live} />
       </nav>
       {editing && (
@@ -147,6 +154,10 @@ function useWakeLock(on: boolean) {
     document.addEventListener('visibilitychange', onVis)
     return () => { document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}) }
   }, [on])
+}
+
+function Tab({ on, icon, label, onClick }: { on: boolean; icon: string; label: string; onClick: () => void }) {
+  return <button className={`tab ${on ? 'on' : ''}`} onClick={onClick}><span className="ti">{icon}</span><span className="tl">{label}</span></button>
 }
 
 function LiveDot({ live }: { live: Live }) {
